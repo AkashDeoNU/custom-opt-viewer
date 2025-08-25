@@ -29,7 +29,7 @@ output_dir=$(realpath "$output_dir")
 mkdir -p "$output_dir"
 
 echo "[1/3] Collecting *.opt.yaml files from $input_root to $output_dir ..."
-find "$input_root" -type f -name '*.opt.yaml' -exec cp --parents {} "$output_dir" \;
+find "$input_root" \( -path "$output_dir" -prune \) -o \( -type f -name '*.opt.yaml' -exec cp {} "$output_dir" \; \)
 
 # The parsing script writes its outputs into the cwd, so we run it inside
 # $output_dir. Assume it sits next to this script.
