@@ -12,7 +12,7 @@
 #                a new directory named "opt-analysis-<date>" will be created under
 #                <input-root>.
 #
-# Requirements: parsing-yml-files.sh and analyzing-yml-files.sh must live next to
+# Requirements: parsing-yml-files.sh and analyzing-yml-files.py must live next to
 # this script or be accessible on PATH.
 
 set -euo pipefail
@@ -41,7 +41,7 @@ echo "[2/3] Parsing optimisation-remark YAML files ..."
 "$script_dir/parsing-yml-files.sh"
 
 echo "[3/3] Analysing parsed results ..."
-"$script_dir/analyzing-yml-files.sh" "analyzing-"*.txt
+python3 "$script_dir/analyzing-yml-files.py"
 
 popd >/dev/null
 

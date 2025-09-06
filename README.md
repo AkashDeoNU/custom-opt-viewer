@@ -13,7 +13,7 @@ This repository provides a tiny, self-contained toolchain that turns raw LLVM *o
 | Path | Purpose |
 |------|---------|
 | `parsing-yml-files.sh` | Reads every `*.opt.yaml` file in the current directory and splits the YAML documents into three buckets:<br> • **SLP** (`analyzing-slp-vectorizer.txt`)<br> • **Loop** (`analyzing-loop-vectorize.txt`)<br> • **Misc** (`analyzing-misc.txt`) |
-| `analyzing-yml-files.sh` | Counts **Passes vs. Misses** and aggregates *miss reasons* for one or more of the above bucket files. |
+| `analyzing-yml-files.py` | Counts **Passes vs. Misses** and aggregates *miss reasons* for one or more of the above bucket files. |
 | `run-opt-pipeline.sh` | Glue script that automates **collection → parsing → analysing**. |
 
 ---
