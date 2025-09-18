@@ -29,6 +29,10 @@ class VectorizationReason:
         self.source = source
         self.details = details
 
+    def __str__(self):
+        return f"VectorizationReason(Name: {self.name}, \
+        Source: {self.source}, Details: {self.details})"
+
 
 class VectorizationSiteKey:
     def __init__(self, name: str, file: str, line: str, column: str,
@@ -50,6 +54,11 @@ class VectorizationSiteKey:
             and self.pass_type == other.pass_type
         )
 
+    def __lt__(self, other):
+        if isinstance(other, VectorizationSiteKey):
+            return True
+        return NotImplemented
+
     def __hash__(self):
         # Combine fields into a tuple (tuples are hashable)
         return hash((self.name,
@@ -58,6 +67,11 @@ class VectorizationSiteKey:
                      self.column,
                      self.pass_type))
 
+    def __str__(self):
+        return f"VectorizationSiteKey(Name: {self.name}, \
+        File: {self.file}, Line: {self.line}, \
+        Column: {self.column}, Pass Type: {self.pass_type})"
+
 
 class VectorizationSiteValue:
     def __init__(self, is_vectorized: str, reasons: [VectorizationReason],
@@ -65,6 +79,11 @@ class VectorizationSiteValue:
         self.is_vectorized = is_vectorized
         self.reasons = reasons
         self.hotness = hotness
+
+    def __str__(self):
+        return f"VectorizationSiteValue(is_vectorized: \
+        {self.is_vectorized}, Reasons: {self.reasons}, \
+        Hotness: {self.hotness})"
 
 
 class TaggedDoc(dict):
