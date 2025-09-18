@@ -272,7 +272,7 @@ def getHottestFailedVectorizationSites(n: int):
            vec_site_val.is_vectorized == 'analysisonly') and \
            vec_site_val.hotness is not None:
             # Check that hottest failed vectorization sites is full
-            vec_site_hotness = -vec_site_val.hotness
+            vec_site_hotness = vec_site_val.hotness
             new_tup = (vec_site_hotness, vec_site_key, vec_site_val)
             if len(hottest_failed_vectorization_sites) < n:
                 hq.heappush(hottest_failed_vectorization_sites,
