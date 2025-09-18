@@ -7,6 +7,7 @@ Create a dictionary with the following schema:
 pk: (mangled_func_name, debug_loc, pass_type)
 is_vectorized: yes/no/analysisonly
 reasons: [name: string, source: yes/no/analysis, details: [string, Cost, etc.]]
+hotness: int? (None signifies that there is no hotness value for a function
 
 Ask the dictionary questions:
 How many passes (total or per vectorizer)?
@@ -19,6 +20,7 @@ import yaml
 import pprint
 from collections import OrderedDict
 from typing import Any, Dict
+import heapq as hq
 
 
 class VectorizationReason:
@@ -58,9 +60,11 @@ class VectorizationSiteKey:
 
 
 class VectorizationSiteValue:
-    def __init__(self, is_vectorized: str, reasons: [VectorizationReason]):
+    def __init__(self, is_vectorized: str, reasons: [VectorizationReason],
+                 hotness: int):
         self.is_vectorized = is_vectorized
         self.reasons = reasons
+        self.hotness = hotness
 
 
 class TaggedDoc(dict):
@@ -141,6 +145,12 @@ for vectorizer, file_name in zip(vectorizer_names, yml_files):
                                                source,
                                                doc["Args"])
 
+            # Get hotness val
+            if "Hotness" not in doc:
+                hotness_val = None
+            else:
+                hotness_val = int(doc["Hotness"])
+
             if pk in vectorization_sites:
                 # Update is_vectorized
                 if vectorization_sites[pk].is_vectorized == "analysisonly" \
@@ -148,21 +158,23 @@ for vectorizer, file_name in zip(vectorizer_names, yml_files):
                     vectorization_sites[pk].is_vectorized = is_vectorized
 
                 # Update reasons array
-                # reasons = 
                 already_in_reasons = False
                 for reason in vectorization_sites[pk].reasons:
                     if reason.name == reason_tuple.name:
                         already_in_reasons = True
                 if not already_in_reasons:
                     vectorization_sites[pk].reasons.append(reason_tuple)
+
+                # Update hotness
+                if hotness_val > vectorization_sites[pk].hotness:
+                    vectorization_sites[pk].hotness = hotness_val
             else:
                 new_vec_site_val = VectorizationSiteValue(is_vectorized,
-                                                          [reason_tuple])
+                                                          [reason_tuple],
+                                                          hotness_val)
                 vectorization_sites[pk] = new_vec_site_val
 
 
-# TODO: Write the utilities - how many passes, how many fails, and reasons for
-# pass and fail
 def how_many_passed() -> int:
     counter = 0
     for _, val in vectorization_sites.items():
@@ -237,15 +249,41 @@ def getUniqueReasons(is_vectorized_status, vectorizer):
     return pass_reasons
 
 
-
-# print(vectorization_sites)
-# print(how_many_passed())
-# print(how_many_failed())
-# print(how_many_analysisonly())
+def getHottestFailedVectorizationSites(n: int):
+    '''
+    Get the n hottest failed vectorization sites, along with their
+    vectorization fail reasons.
+    Input:
+      n: integer that represents how many vectorization sites you
+         want.
+    Output:
+      hottest_failed_vectorization_sites:
+      [(hotness, VectorizationSiteKey, VectorizationSiteVal)]
+    '''
+    hottest_failed_vectorization_sites = []
+    for vec_site_key, vec_site_val in vectorization_sites.items():
+        # Validate that vectorization failed at the site and that there
+        # is a hotness value
+        if (vec_site_val.is_vectorized == 'no' or 
+           vec_site_val.is_vectorized == 'analysisonly') and \
+           vec_site_val.hotness is not None:
+            # Check that hottest failed vectorization sites is full
+            vec_site_hotness = -vec_site_val.hotness
+            new_tup = (vec_site_hotness, vec_site_key, vec_site_val)
+            if len(hottest_failed_vectorization_sites) < n:
+                hq.heappush(hottest_failed_vectorization_sites,
+                            new_tup)
+                continue
+            hq.heappushpop(hottest_failed_vectorization_sites, new_tup)
+    return hottest_failed_vectorization_sites
 
 
 pp = pprint.PrettyPrinter(indent=4, width=80, compact=False)
 
+print("HOTTEST VECTORIZATION SITES:")
+pp.pprint(getHottestFailedVectorizationSites(50))
+print("####################################################################\
+##################################")
 print("REASONS:")
 for vec in ["slp-vectorizer", "loop-vectorize"]:
     for ty in ["yes", "no", "analysisonly"]:
