@@ -61,7 +61,7 @@ class VectorizationSiteKey:
 
 class VectorizationSiteValue:
     def __init__(self, is_vectorized: str, reasons: [VectorizationReason],
-                 hotness: int):
+                 hotness):
         self.is_vectorized = is_vectorized
         self.reasons = reasons
         self.hotness = hotness
@@ -146,10 +146,11 @@ for vectorizer, file_name in zip(vectorizer_names, yml_files):
                                                doc["Args"])
 
             # Get hotness val
-            if "Hotness" not in doc:
+            raw = doc.get("Hotness")
+            try:
+                hotness_val = int(raw) if raw is not None else None
+            except (TypeError, ValueError):
                 hotness_val = None
-            else:
-                hotness_val = int(doc["Hotness"])
 
             if pk in vectorization_sites:
                 # Update is_vectorized
@@ -166,7 +167,10 @@ for vectorizer, file_name in zip(vectorizer_names, yml_files):
                     vectorization_sites[pk].reasons.append(reason_tuple)
 
                 # Update hotness
-                if hotness_val > vectorization_sites[pk].hotness:
+                existing = vectorization_sites[pk]
+                if hotness_val is not None and \
+                   (vectorization_sites[pk].hotness is None or
+                    hotness_val > vectorization_sites[pk].hotness):
                     vectorization_sites[pk].hotness = hotness_val
             else:
                 new_vec_site_val = VectorizationSiteValue(is_vectorized,
